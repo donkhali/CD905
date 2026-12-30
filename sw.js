@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'crazydog905-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const ASSETS = [
     './',
     './index.html',
@@ -10,7 +10,6 @@ const ASSETS = [
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(cache => {
-            // Se guarda cada archivo por separado para que no falle toda la instalación si falta logo.png
             return Promise.allSettled(ASSETS.map(url => cache.add(url)));
         }).then(() => self.skipWaiting())
     );
@@ -21,7 +20,6 @@ self.addEventListener('activate', event => {
         caches.keys().then(keys => {
             return Promise.all(
                 keys.map(key => {
-                    // Solo elimina versiones antiguas de CRAZY DOG 905 (no afecta otras apps en el mismo dominio)
                     if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
                         return caches.delete(key);
                     }
@@ -37,17 +35,17 @@ self.addEventListener('fetch', event => {
 
     const url = new URL(request.url);
 
-    // Nunca cachear Google Sheets para que los cambios de precio salgan al instante
+    // Nunca cachear Google Sheets para mostrar cambios de precio al instante
     if (url.hostname.includes('docs.google.com') || url.hostname.includes('googleusercontent.com')) {
         return;
     }
 
-    // HTML / navegación: red primero para recibir actualizaciones sin atascarse en caché vieja
-    if (request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    // HTML / navegación: red primero para recibir actualizaciones sin quedarse en caché vieja
+    if (request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
         event.respondWith(
             fetch(request)
                 .then(response => {
-                    if (response && response.ok) {
+                    if (response && response.ok && !response.redirected) {
                         const copy = response.clone();
                         caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
                     }
@@ -64,7 +62,7 @@ self.addEventListener('fetch', event => {
             caches.match(request).then(cachedResponse => {
                 if (cachedResponse) return cachedResponse;
                 return fetch(request).then(response => {
-                    if (response && response.ok) {
+                    if (response && response.ok && !response.redirected) {
                         const copy = response.clone();
                         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
                     }
