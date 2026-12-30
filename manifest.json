@@ -1,0 +1,24 @@
+{
+    "name": "CRAZY DOG 905 - Delivery",
+    "short_name": "CRAZY DOG 905",
+    "description": "Pide los mejores perros calientes y street fast food de CRAZY DOG 905 con delivery rápido.",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#FAF4E6",
+    "theme_color": "#D92B27",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
