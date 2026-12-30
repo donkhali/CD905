@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'crazydog905-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const ASSETS = [
     './',
     './index.html',
@@ -9,23 +9,19 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => {
-            return Promise.allSettled(ASSETS.map(url => cache.add(url)));
-        }).then(() => self.skipWaiting())
+        caches.open(CACHE_NAME)
+            .then(cache => Promise.allSettled(ASSETS.map(url => cache.add(url))))
+            .then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(keys => {
-            return Promise.all(
-                keys.map(key => {
-                    if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
-                        return caches.delete(key);
-                    }
-                })
-            );
-        }).then(() => self.clients.claim())
+        caches.keys()
+            .then(keys => Promise.all(
+                keys.map(key => (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) ? caches.delete(key) : null)
+            ))
+            .then(() => self.clients.claim())
     );
 });
 
@@ -34,13 +30,10 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
-
-    // Nunca cachear Google Sheets para mostrar cambios de precio al instante
     if (url.hostname.includes('docs.google.com') || url.hostname.includes('googleusercontent.com')) {
         return;
     }
 
-    // HTML / navegación: red primero para recibir actualizaciones sin quedarse en caché vieja
     if (request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
         event.respondWith(
             fetch(request)
@@ -56,7 +49,6 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Recursos locales estáticos: caché primero con respaldo de red
     if (url.origin === self.location.origin) {
         event.respondWith(
             caches.match(request).then(cachedResponse => {
